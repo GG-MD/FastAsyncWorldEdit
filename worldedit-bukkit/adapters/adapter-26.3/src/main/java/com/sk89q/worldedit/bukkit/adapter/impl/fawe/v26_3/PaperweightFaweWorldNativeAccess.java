@@ -79,7 +79,8 @@ public class PaperweightFaweWorldNativeAccess implements WorldNativeAccess<Level
         if (FOLIA_GLOBAL_TICK == null) {
             return MinecraftServer.currentTick;
         }
-        return (int) FoliaSupport.getRethrowing(() -> (long) FOLIA_GLOBAL_TICK.invokeExact());
+        long tick = FoliaSupport.<Long>getRethrowing(() -> (long) FOLIA_GLOBAL_TICK.invokeExact());
+        return (int) tick;
     }
 
     private Level getLevel() {

@@ -197,8 +197,16 @@ public class PaperweightGetBlocks extends AbstractBukkitGetBlocks<ServerLevel, L
     @Override
     public FaweCompoundTag tile(final int x, final int y, final int z) {
         BlockPos pos = new BlockPos((x & 15) + (chunkX << 4), y, (z & 15) + (chunkZ << 4));
-        // On Folia, LevelChunk#getBlockEntity reads region data that is only present on the owning region thread
-        BlockEntity blockEntity = FoliaSupport.isFolia() ? getChunk().getBlockEntities().get(pos) : getChunk().getBlockEntity(pos);
+        BlockEntity blockEntity;
+        if (FoliaSupport.isFolia()) {
+            // LevelChunk#getBlockEntity reads region data that only exists on the owning region thread
+            blockEntity = getChunk().getBlockEntities().get(pos);
+            if (blockEntity != null && blockEntity.isRemoved()) {
+                blockEntity = null;
+            }
+        } else {
+            blockEntity = getChunk().getBlockEntity(pos);
+        }
         if (blockEntity == null) {
             return null;
         }

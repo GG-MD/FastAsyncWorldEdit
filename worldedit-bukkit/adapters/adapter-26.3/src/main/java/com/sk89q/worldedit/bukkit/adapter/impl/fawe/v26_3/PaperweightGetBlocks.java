@@ -12,6 +12,7 @@ import com.fastasyncworldedit.core.math.BitArrayUnstretched;
 import com.fastasyncworldedit.core.math.IntPair;
 import com.fastasyncworldedit.core.nbt.FaweCompoundTag;
 import com.fastasyncworldedit.core.queue.IChunkSet;
+import com.fastasyncworldedit.core.util.FoliaSupport;
 import com.fastasyncworldedit.core.util.MathMan;
 import com.fastasyncworldedit.core.util.NbtUtils;
 import com.fastasyncworldedit.core.util.TaskManager;
@@ -80,9 +81,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -328,6 +331,23 @@ public class PaperweightGetBlocks extends AbstractBukkitGetBlocks<ServerLevel, L
         return PaperweightPlatformAdapter.ensureLoaded(nmsWorld, chunkX, chunkZ);
     }
 
+    private <V> V syncOnChunk(java.util.function.Supplier<V> supplier) {
+        if (!FoliaSupport.isFolia()) {
+            return TaskManager.taskManager().sync(supplier);
+        }
+        return TaskManager.taskManager().syncAt(supplier, BukkitAdapter.adapt(serverLevel.getWorld()), chunkX, chunkZ);
+    }
+
+    @Override
+    protected <V> Future<V> syncChunkTask(Callable<V> call) throws Exception {
+        if (!FoliaSupport.isFolia()) {
+            return super.syncChunkTask(call);
+        }
+        FutureTask<V> task = new FutureTask<>(call);
+        PaperweightPlatformAdapter.task(task, serverLevel, chunkX, chunkZ);
+        return task;
+    }
+
     @Override
     protected <T extends Future<T>> T internalCall(
             IChunkSet set,
@@ -344,7 +364,7 @@ public class PaperweightGetBlocks extends AbstractBukkitGetBlocks<ServerLevel, L
             copies.put(copyKey, copy);
         }
         //TODO: optimise
-        List<BlockEntity> beacons = TaskManager.taskManager().sync(() -> {
+        List<BlockEntity> beacons = syncOnChunk(() -> {
             // Remove existing tiles. Create a copy so that we can remove blocks
             Map<BlockPos, BlockEntity> chunkTiles = new HashMap<>(nmsChunk.getBlockEntities());
             List<BlockEntity> beaconEntities = null;

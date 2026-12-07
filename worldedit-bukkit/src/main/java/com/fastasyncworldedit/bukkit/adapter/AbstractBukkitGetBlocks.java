@@ -171,7 +171,7 @@ public abstract class AbstractBukkitGetBlocks<ServerLevel, LevelChunk> extends C
                 }
             };
             //noinspection unchecked - required at compile time
-            return (T) (Future) queueHandler.sync(chain);
+            return (T) (Future) syncChunkTask(chain);
         } else {
             if (callback != null) {
                 callback.run();
@@ -180,6 +180,10 @@ public abstract class AbstractBukkitGetBlocks<ServerLevel, LevelChunk> extends C
             }
         }
         return null;
+    }
+
+    protected <V> Future<V> syncChunkTask(Callable<V> call) throws Exception {
+        return Fawe.instance().getQueueHandler().sync(call);
     }
 
     @Override

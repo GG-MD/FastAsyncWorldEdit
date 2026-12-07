@@ -162,9 +162,9 @@ public class PaperweightPostProcessor implements IBatchProcessor {
     private void addFluid(final ServerLevel serverLevel, final BlockState replacedState, final BlockPos position) {
         Fluid type;
         if (replacedState.getBlockType() == BlockTypes.LAVA) {
-            type = (int) replacedState.getState(PropertyKey.LEVEL) == 0 ? Fluids.LAVA : Fluids.FLOWING_LAVA;
+            type = Fluids.LAVA;
         } else {
-            type = (int) replacedState.getState(PropertyKey.LEVEL) == 0 ? Fluids.WATER : Fluids.FLOWING_WATER;
+            type = Fluids.WATER;
         }
         serverLevel.scheduleTick(
                 position,

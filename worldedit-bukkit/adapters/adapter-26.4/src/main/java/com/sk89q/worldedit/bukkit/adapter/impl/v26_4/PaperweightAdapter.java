@@ -174,7 +174,6 @@ import org.enginehub.linbus.tree.LinShortTag;
 import org.enginehub.linbus.tree.LinStringTag;
 import org.enginehub.linbus.tree.LinTag;
 import org.enginehub.linbus.tree.LinTagType;
-import org.spigotmc.SpigotConfig;
 import org.spigotmc.WatchdogThread;
 
 import java.lang.ref.WeakReference;
@@ -271,12 +270,6 @@ public final class PaperweightAdapter implements BukkitImplAdapter<Tag> {
         this.watchdog = watchdog;
 
         //TODO - FAWE - Update to whatever upstream changes to for consistency.
-        try {
-            Class.forName("org.spigotmc.SpigotConfig");
-            SpigotConfig.config.set("world-settings.worldeditregentempworld.verbose", false);
-        } catch (ClassNotFoundException ignored) {
-            // It's fine if we couldn't set it
-        }
     }
 
     @Override
@@ -1016,11 +1009,11 @@ public final class PaperweightAdapter implements BukkitImplAdapter<Tag> {
                     structureRegistry.wrapAsHolder(structure), originalWorld.dimension(), originalWorld.registryAccess(),
                     chunkManager.getGenerator(), chunkManager.getGenerator().getBiomeSource(),
                     randomState.createClimateSampler(SamplerContext.builder().enableCaches().build()), randomState,
-                    originalWorld.getStructureTemplateManager(), originalWorld.getSeed(), chunkPos, 0,
+                    originalWorld.getStructureTemplateManager(), originalWorld.getSeed(), chunkPos,
                     proxyLevel.level(), biome -> true
             );
 
-            if (!structureStart.isValid()) {
+            if (structureStart == null || structureStart.getPieces().isEmpty()) {
                 return false;
             } else {
                 BoundingBox boundingBox = structureStart.getBoundingBox();

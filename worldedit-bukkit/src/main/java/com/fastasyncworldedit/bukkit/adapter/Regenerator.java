@@ -4,6 +4,7 @@ import com.fastasyncworldedit.core.queue.IChunk;
 import com.fastasyncworldedit.core.queue.IChunkCache;
 import com.fastasyncworldedit.core.queue.IChunkGet;
 import com.fastasyncworldedit.core.queue.implementation.SingleThreadQueueExtent;
+import com.fastasyncworldedit.core.util.FoliaSupport;
 import com.fastasyncworldedit.core.util.TaskManager;
 import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
@@ -62,6 +63,10 @@ public abstract class Regenerator {
      * @throws Exception when something goes terribly wrong
      */
     public boolean regenerate() throws Exception {
+        if (FoliaSupport.isFolia()) {
+            // Creating the temporary world and ticking it from a single main thread is not possible on Folia
+            throw new UnsupportedOperationException("Regeneration is not supported on Folia");
+        }
         if (!prepare()) {
             return false;
         }

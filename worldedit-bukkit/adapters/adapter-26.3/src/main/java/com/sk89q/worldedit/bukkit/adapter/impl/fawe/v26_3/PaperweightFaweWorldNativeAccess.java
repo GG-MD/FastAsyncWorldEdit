@@ -2,6 +2,7 @@ package com.sk89q.worldedit.bukkit.adapter.impl.fawe.v26_3;
 
 import com.fastasyncworldedit.core.Fawe;
 import com.fastasyncworldedit.core.math.IntPair;
+import com.fastasyncworldedit.core.util.FoliaSupport;
 import com.fastasyncworldedit.core.util.TaskManager;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.internal.block.BlockStateIdAccess;
@@ -26,6 +27,9 @@ import org.bukkit.event.block.BlockPhysicsEvent;
 import org.enginehub.linbus.tree.LinCompoundTag;
 
 import javax.annotation.Nullable;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.HashSet;
@@ -50,6 +54,14 @@ public class PaperweightFaweWorldNativeAccess implements WorldNativeAccess<Level
     };
     private final PaperweightFaweAdapter paperweightFaweAdapter;
     private final WeakReference<Level> level;
+    private static final MethodHandle FOLIA_GLOBAL_TICK = FoliaSupport.isFolia() ? FoliaSupport.getRethrowing(() -> {
+        Class<?> server = Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+        Class<?> handle = Class.forName("io.papermc.paper.threadedregions.TickRegionScheduler$RegionScheduleHandle");
+        MethodHandle data = MethodHandles.publicLookup().findStatic(server, "getGlobalTickData", MethodType.methodType(handle));
+        MethodHandle tick = MethodHandles.publicLookup().findVirtual(handle, "getCurrentTick", MethodType.methodType(long.class));
+        return MethodHandles.filterReturnValue(data, tick);
+    }) : null;
+
     private final AtomicInteger lastTick;
     private final Set<CachedChange> cachedChanges = new HashSet<>();
     private final Set<IntPair> cachedChunksToSend = new HashSet<>();
@@ -60,7 +72,14 @@ public class PaperweightFaweWorldNativeAccess implements WorldNativeAccess<Level
         this.level = level;
         // Use the actual tick as minecraft-defined so we don't try to force blocks into the world when the server's already lagging.
         //  - With the caveat that we don't want to have too many cached changed (1024) so we'd flush those at 1024 anyway.
-        this.lastTick = new AtomicInteger(MinecraftServer.currentTick);
+        this.lastTick = new AtomicInteger(currentServerTick());
+    }
+
+    private static int currentServerTick() {
+        if (FOLIA_GLOBAL_TICK == null) {
+            return MinecraftServer.currentTick;
+        }
+        return (int) FoliaSupport.getRethrowing(() -> (long) FOLIA_GLOBAL_TICK.invokeExact());
     }
 
     private Level getLevel() {
@@ -96,7 +115,7 @@ public class PaperweightFaweWorldNativeAccess implements WorldNativeAccess<Level
             LevelChunk levelChunk, BlockPos blockPos,
             net.minecraft.world.level.block.state.BlockState blockState
     ) {
-        int currentTick = MinecraftServer.currentTick;
+        int currentTick = currentServerTick();
         if (PaperweightPlatformAdapter.isTickThreadFor(levelChunk)) {
             return levelChunk.setBlockState(blockPos, blockState,
                     this.sideEffectSet.shouldApply(SideEffect.UPDATE) ? 0 : 512
